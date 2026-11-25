@@ -1,0 +1,43 @@
+services:
+
+##### Mapper factory
+  Austral\FilterBundle\Mapper\FilterMapperFactory:
+    arguments:
+      $dispatcher: '@event_dispatcher'
+
+  austral.filter.mapper_factory:
+    alias: Austral\FilterBundle\Mapper\FilterMapperFactory
+    public: true
+
+##### Form
+  Austral\FilterBundle\Form\FilterFormType:
+    tags:
+      - { name: form.type }
+
+  Austral\FilterBundle\Form\FilterFormFactory:
+    arguments:
+      $formFactory: '@form.factory'
+
+##### Handler
+  Austral\FilterBundle\Handler\FilterHandler:
+    arguments:
+      $formFactory: '@Austral\FilterBundle\Form\FilterFormFactory'
+      $dispatcher: '@event_dispatcher'
+
+  austral.filter.handler:
+    alias: Austral\FilterBundle\Handler\FilterHandler
+    public: true
+
+##### Doctrine
+  Austral\FilterBundle\Doctrine\DoctrineFilterApplier: ~
+
+  austral.filter.doctrine_applier:
+    alias: Austral\FilterBundle\Doctrine\DoctrineFilterApplier
+    public: true
+
+##### View
+  Austral\FilterBundle\View\FilterViewBuilder: ~
+
+  austral.filter.view_builder:
+    alias: Austral\FilterBundle\View\FilterViewBuilder
+    public: true

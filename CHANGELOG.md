@@ -6,13 +6,68 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+The bundle is rewritten for 4.0: the filters are definitions, their values are read from the URL instead of
+the session, their form is built with the new form-bundle and they give criteria applied to Doctrine by
+`DoctrineFilterApplier`. See UPGRADE-4.0.
+
 ### Added
+
+- `FilterMapperFactory` (`austral.filter.mapper_factory`): creates a filter mapper between the events
+  `FilterEvents::CONFIGURE_BEFORE` and `FilterEvents::CONFIGURE_AFTER`
+- `FilterHandler` (`austral.filter.handler`): reads the values of the filters from the query parameters
+  `filters[group][field]` and gives a `FilterState` (values, criteria, forms by group); an invalid value is
+  ignored
+- `CriteriaEvent` (`FilterEvents::CRITERIA`) to change the criteria of a group before they are applied
+- `Criterion`, `Operator` and `CriteriaGroup` (AND / OR): a filter gives conditions, not DQL
+- `DoctrineFilterApplier` (`austral.filter.doctrine_applier`): unique parameter names, typed parameters,
+  joins added once and existing joins reused, `EXISTS` subquery on collections (an item is found once, the
+  count stays right), `IS EMPTY` on collections, `IN` with an array, `IS NULL`, `LIKE` with escaping, case
+  insensitive comparison, path checked against the mapping
+- `FilterViewBuilder` (`austral.filter.view_builder`): view contract of each group, with the active values,
+  the URL that removes each of them and the URL that clears the group
+- `BooleanFilter` (all / yes / no, and not set with the option `empty`) and `EntityFilter`
+- `SearchFilter` (one text in several properties), `EnumFilter` (choices from a backed enum),
+  `NumberFilter` (a number with an operator), `ExistsFilter` (set / not set, empty or not for a
+  collection) and `PeriodFilter` (today, last 7 days, this month...)
+- Minimal Twig theme `@AustralFilter/filter/austral_filter.html.twig`, to extend in the application theme
+- Tests (filters, criteria, mapper, factory, handler, Doctrine on SQLite, view builder, theme, container)
 
 ### Changed
 
+- The filter mapper is no longer a shared service: create one per page with the factory
+- The values are read from the URL (form sent with GET, no CSRF token), not stored in the session
+- The filter types are renamed `TextFilter`, `ChoiceFilter`, `DateFilter`, `RangeFilter`, their options are
+  flat (`property_path`, `operator`, `field_options`, `format`...)
+- The form of a filter is built with the new form-bundle API (`FormMapper`, `AustralFormType`)
+- A range is two fields `{name}_from` and `{name}_to` in a group instead of a `MultiField`
+- Text search is case insensitive by default
+- Explicit services: no autowiring, no autoconfiguration, private services and public aliases
+- The sources are in `src/`
+
 ### Fixed
 
+- In 4.x the filters were never submitted nor kept: `setRequest()` replaced the `RequestStack` of the
+  constructor but was never called
+- Two ranges in the same list used the same parameters `:from` and `:to`
+- A choice or a boolean equal to `0` or `false` was ignored
+- The condition `IN` was sent as one string `"(a,b)"`
+- A choice of an entity was compared with `__toString()` and the entity was stored in the session
+- A filter on a path with a dot gave an invalid parameter name
+- A date filter (`= Y-m-d`) found nothing on a datetime column; the end of a date range excluded its day
+- `%` and `_` typed in a text filter were wildcards
+- A filter on a collection (left join) listed an item once per matching element and broke the count
+- `getChildrenConcat()` read an option that did not exist
+
 ### Removed
+
+- `FilterMapper::setRequest()`, `setSession()`, `setEntityManager()`, `setKeyname()`, `execute()`, `save()`,
+  `cleanFilters()` and the session `austral_filters`
+- `Filter` as an entity, `Filter::generateQueryBuilder()`, `FilterType`, `FilterTypeInterface` and its
+  `CONDITION_*` constants, `StringType`, `StringChoiceType`, `FilterFormType` (old), `FilterEvent`
+  (`austral.event.filter_mapper.end`) and `FilterSubscriber`
+- The options `formField`, `query`, `value.render`, `value.transform`, `range_conditions`
+- The dependencies on `austral/tools-bundle` and `austral/list-bundle`, and the template path and translation
+  domain of admin-bundle written in the bundle
 
 ## [3.1.0] - 2022-09-17
 

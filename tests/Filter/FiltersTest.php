@@ -1,0 +1,294 @@
+<?php
+
+/*
+ * This file is part of the Austral Filter Bundle package.
+ *
+ * (c) Austral <support@austral.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace Austral\FilterBundle\Tests\Filter;
+
+use Austral\FilterBundle\Criteria\Criterion;
+use Austral\FilterBundle\Criteria\Operator;
+use Austral\FilterBundle\Filter\BooleanFilter;
+use Austral\FilterBundle\Filter\ChoiceFilter;
+use Austral\FilterBundle\Filter\DateFilter;
+use Austral\FilterBundle\Filter\EntityFilter;
+use Austral\FilterBundle\Filter\RangeFilter;
+use Austral\FilterBundle\Filter\TextFilter;
+use Austral\FilterBundle\Tests\Fixtures\Entity\Category;
+use Austral\FormBundle\Field\ChoiceField;
+use Austral\FormBundle\Field\DateField;
+use Austral\FormBundle\Field\EntityField;
+use Austral\FormBundle\Field\NumberField;
+use Austral\FormBundle\Field\SelectField;
+use Austral\FormBundle\Field\TextField;
+use Austral\FormBundle\Layout\Group;
+use Austral\FormBundle\Mapper\FormMapper;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
+use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
+use Symfony\Component\OptionsResolver\Exception\UndefinedOptionsException;
+
+final class FiltersTest extends TestCase
+{
+  public function testTheBase(): void
+  {
+    $filter = new TextFilter('title');
+
+    self::assertSame('title', $filter->getName());
+    self::assertSame('title', $filter->getPropertyPath());
+    self::assertSame('fields.title.entitled', $filter->getOption('label'));
+    self::assertSame(['title'], $filter->getFieldNames());
+    self::assertTrue($filter->isVisible());
+    self::assertSame('category.name', new TextFilter('category', ['property_path' => 'category.name'])->getPropertyPath());
+  }
+
+  public function testTheNameIsAParameterName(): void
+  {
+    $this->expectException(\InvalidArgumentException::class);
+    $this->expectExceptionMessage('use the "property_path" option for a path');
+    new TextFilter('category.name');
+  }
+
+  public function testAnUnknownOption(): void
+  {
+    $this->expectException(UndefinedOptionsException::class);
+    new TextFilter('title', ['formField' => []]);
+  }
+
+  public function testGetAnUnknownOption(): void
+  {
+    $this->expectException(\InvalidArgumentException::class);
+    new TextFilter('title')->getOption('query');
+  }
+
+  public function testTheFieldOptions(): void
+  {
+    $mapper = new FormMapper('default');
+    new TextFilter('title', ['label' => 'labels.title', 'field_options' => ['placeholder' => 'search', 'required' => true]])->buildForm($mapper);
+
+    $field = $mapper->getField('title');
+    self::assertInstanceOf(TextField::class, $field);
+    self::assertSame('labels.title', $field->getLabel());
+    self::assertTrue($field->isRequired());
+    self::assertSame('search', $field->getOption('placeholder'));
+  }
+
+  public function testText(): void
+  {
+    $filter = new TextFilter('title');
+
+    self::assertSame('a b', $filter->normalize(['title' => '  a b ']));
+    self::assertSame('0', $filter->normalize(['title' => '0']));
+    self::assertNull($filter->normalize(['title' => '   ']));
+    self::assertNull($filter->normalize(['title' => null]));
+    self::assertNull($filter->normalize([]));
+    self::assertEquals([new Criterion('title', Operator::LIKE, '%100!%%', true)], $filter->criteria('100%'));
+    self::assertEquals([new Criterion('title', Operator::LIKE, 'a%', false)], new TextFilter('title', ['operator' => TextFilter::STARTS_WITH, 'case_sensitive' => true])->criteria('a'));
+    self::assertEquals([new Criterion('title', Operator::LIKE, '%a', true)], new TextFilter('title', ['operator' => TextFilter::ENDS_WITH])->criteria('a'));
+    self::assertEquals([new Criterion('keyname', Operator::EQUAL, 'a_b', true)], new TextFilter('keyname', ['operator' => TextFilter::EQUAL])->criteria('a_b'));
+    self::assertSame([['fields' => ['title'], 'label' => 'fields.title.entitled', 'label_parameters' => [], 'value' => 'a', 'translate_value' => false]], $filter->display('a'));
+  }
+
+  public function testAnUnknownTextOperator(): void
+  {
+    $this->expectException(InvalidOptionsException::class);
+    new TextFilter('title', ['operator' => 'LIKE']);
+  }
+
+  public function testChoice(): void
+  {
+    $filter = new ChoiceFilter('level', ['choices' => ['choices.low' => 0, 'choices.high' => 1, 'Group' => ['choices.other' => 'other']]]);
+
+    self::assertSame(0, $filter->normalize(['level' => 0]));
+    self::assertSame('0', $filter->normalize(['level' => '0']));
+    self::assertNull($filter->normalize(['level' => '']));
+    self::assertNull($filter->normalize(['level' => null]));
+    self::assertEquals([new Criterion('level', Operator::EQUAL, 0)], $filter->criteria(0));
+    self::assertSame('choices.low', $filter->display(0)[0]['value']);
+    self::assertSame('choices.low', $filter->display('0')[0]['value']);
+    self::assertSame('choices.other', $filter->display('other')[0]['value']);
+    self::assertSame('unknown', $filter->display('unknown')[0]['value']);
+    self::assertTrue($filter->display(0)[0]['translate_value']);
+
+    $mapper = new FormMapper('default');
+    $filter->buildForm($mapper);
+    $field = $mapper->getField('level');
+    self::assertInstanceOf(SelectField::class, $field);
+    self::assertSame('filter.all', $field->getSymfonyOptions()['placeholder']);
+    self::assertFalse($field->getSymfonyOptions()['multiple']);
+  }
+
+  public function testMultipleChoices(): void
+  {
+    $filter = new ChoiceFilter('status', ['choices' => ['Draft' => 'draft', 'Published' => 'published'], 'multiple' => true, 'widget' => ChoiceFilter::WIDGET_CHOICE]);
+
+    self::assertSame(['draft'], $filter->normalize(['status' => ['', 'draft']]));
+    self::assertNull($filter->normalize(['status' => []]));
+    self::assertEquals([new Criterion('status', Operator::IN, ['draft', 'published'])], $filter->criteria(['draft', 'published']));
+    self::assertSame(['Draft', 'Published'], $filter->display(['draft', 'published'])[0]['value']);
+
+    $mapper = new FormMapper('default');
+    $filter->buildForm($mapper);
+    self::assertInstanceOf(ChoiceField::class, $mapper->getField('status'));
+    self::assertFalse($mapper->getField('status')->getSymfonyOptions()['placeholder']);
+  }
+
+  public function testAChoiceEnumIsComparedByItsValue(): void
+  {
+    $filter = new ChoiceFilter('status', ['choices' => []]);
+
+    self::assertEquals([new Criterion('status', Operator::EQUAL, 'b')], $filter->criteria(BackedEnumFixture::B));
+  }
+
+  public function testChoicesAreRequired(): void
+  {
+    $this->expectException(MissingOptionsException::class);
+    new ChoiceFilter('status');
+  }
+
+  public function testTheFormatOption(): void
+  {
+    $filter = new ChoiceFilter('status', ['choices' => ['Draft' => 'draft'], 'format' => static fn (string $value): string => strtoupper($value)]);
+
+    self::assertSame([['fields' => ['status'], 'label' => 'fields.status.entitled', 'label_parameters' => [], 'value' => 'DRAFT', 'translate_value' => false]], $filter->display('draft'));
+  }
+
+  public function testBoolean(): void
+  {
+    $filter = new BooleanFilter('enabled');
+
+    self::assertTrue($filter->normalize(['enabled' => '1']));
+    self::assertFalse($filter->normalize(['enabled' => '0']));
+    self::assertNull($filter->normalize(['enabled' => BooleanFilter::EMPTY]));
+    self::assertNull($filter->normalize(['enabled' => null]));
+    self::assertSame(['filter.boolean.yes' => '1', 'filter.boolean.no' => '0'], $filter->getChoices());
+    self::assertEquals([new Criterion('enabled', Operator::EQUAL, false)], $filter->criteria(false));
+    self::assertEquals([new Criterion('enabled', Operator::EQUAL, true)], $filter->criteria(true));
+    self::assertSame('filter.boolean.no', $filter->display(false)[0]['value']);
+    self::assertTrue($filter->display(false)[0]['translate_value']);
+  }
+
+  public function testBooleanWithEmpty(): void
+  {
+    $filter = new BooleanFilter('featured', ['empty' => true, 'empty_label' => 'labels.unknown']);
+
+    self::assertSame(BooleanFilter::EMPTY, $filter->normalize(['featured' => 'empty']));
+    self::assertSame(['filter.boolean.yes' => '1', 'filter.boolean.no' => '0', 'labels.unknown' => 'empty'], $filter->getChoices());
+    self::assertEquals([new Criterion('featured', Operator::IS_NULL)], $filter->criteria(BooleanFilter::EMPTY));
+    self::assertSame('labels.unknown', $filter->display(BooleanFilter::EMPTY)[0]['value']);
+  }
+
+  public function testDate(): void
+  {
+    $filter = new DateFilter('createdAt', ['display_format' => 'd/m/Y']);
+    $day = $filter->normalize(['createdAt' => new \DateTime('2026-11-25 14:30:00')]);
+
+    self::assertEquals(new \DateTimeImmutable('2026-11-25 00:00:00'), $day);
+    self::assertNull($filter->normalize(['createdAt' => '2026-11-25']));
+    self::assertEquals([
+      new Criterion('createdAt', Operator::GREATER_OR_EQUAL, new \DateTimeImmutable('2026-11-25')),
+      new Criterion('createdAt', Operator::LESS, new \DateTimeImmutable('2026-11-26')),
+    ], $filter->criteria($day));
+    self::assertSame('25/11/2026', $filter->display($day)[0]['value']);
+
+    $mapper = new FormMapper('default');
+    $filter->buildForm($mapper);
+    self::assertInstanceOf(DateField::class, $mapper->getField('createdAt'));
+  }
+
+  public function testDateRange(): void
+  {
+    $filter = new RangeFilter('created', ['property_path' => 'createdAt']);
+    $value = $filter->normalize(['created_from' => new \DateTime('2026-11-01 10:00'), 'created_to' => new \DateTimeImmutable('2026-11-30 10:00')]);
+
+    self::assertSame(['created_from', 'created_to'], $filter->getFieldNames());
+    self::assertEquals(['from' => new \DateTimeImmutable('2026-11-01'), 'to' => new \DateTimeImmutable('2026-11-30')], $value);
+    self::assertEquals([
+      new Criterion('createdAt', Operator::GREATER_OR_EQUAL, new \DateTimeImmutable('2026-11-01')),
+      new Criterion('createdAt', Operator::LESS, new \DateTimeImmutable('2026-12-01')),
+    ], $filter->criteria($value));
+    self::assertSame([
+      ['fields' => ['created_from'], 'label' => 'fields.created.from.entitled', 'label_parameters' => [], 'value' => '2026-11-01', 'translate_value' => false],
+      ['fields' => ['created_to'], 'label' => 'fields.created.to.entitled', 'label_parameters' => [], 'value' => '2026-11-30', 'translate_value' => false],
+    ], $filter->display($value));
+    self::assertNull($filter->normalize(['created_from' => null]));
+    self::assertNull($filter->normalize(['created_from' => 5]));
+
+    $mapper = new FormMapper('default');
+    $filter->buildForm($mapper);
+    self::assertInstanceOf(DateField::class, $mapper->getField('created_from'));
+    self::assertInstanceOf(DateField::class, $mapper->getField('created_to'));
+    $group = $mapper->findNode('default-group-created') ?? self::findGroup($mapper);
+    self::assertInstanceOf(Group::class, $group);
+    self::assertSame(['created_from', 'created_to'], $group->getFieldNames());
+  }
+
+  public function testNumberRange(): void
+  {
+    $filter = new RangeFilter('price', ['type' => RangeFilter::TYPE_NUMBER]);
+    $value = $filter->normalize(['price_from' => 0, 'price_to' => null]);
+
+    self::assertSame(['from' => 0, 'to' => null], $value);
+    self::assertEquals([new Criterion('price', Operator::GREATER_OR_EQUAL, 0)], $filter->criteria($value));
+    self::assertEquals([new Criterion('price', Operator::LESS_OR_EQUAL, 9.5)], $filter->criteria(['from' => null, 'to' => 9.5]));
+    self::assertSame(['0'], array_column($filter->display($value), 'value'));
+    self::assertNull($filter->normalize(['price_from' => '10']));
+
+    $mapper = new FormMapper('default');
+    $filter->buildForm($mapper);
+    self::assertInstanceOf(NumberField::class, $mapper->getField('price_to'));
+  }
+
+  public function testEntity(): void
+  {
+    $news = new Category('News');
+    $sport = new Category('Sport');
+    $filter = new EntityFilter('category', ['class' => Category::class]);
+
+    self::assertSame($news, $filter->normalize(['category' => $news]));
+    self::assertSame([$news, $sport], $filter->normalize(['category' => new \ArrayIterator([$news, $sport])]));
+    self::assertNull($filter->normalize(['category' => []]));
+    self::assertNull($filter->normalize(['category' => 'News']));
+    self::assertEquals([new Criterion('category', Operator::EQUAL, $news)], $filter->criteria($news));
+    self::assertEquals([new Criterion('category', Operator::IN, [$news, $sport])], $filter->criteria([$news, $sport]));
+    self::assertSame('News', $filter->display($news)[0]['value']);
+    self::assertSame(['News', 'Sport'], $filter->display([$news, $sport])[0]['value']);
+
+    $mapper = new FormMapper('default');
+    new EntityFilter('category', ['class' => Category::class, 'choice_label' => 'name'])->buildForm($mapper);
+    $field = $mapper->getField('category');
+    self::assertInstanceOf(EntityField::class, $field);
+    self::assertSame(Category::class, $field->getSymfonyOptions()['class']);
+    self::assertSame('name', $field->getSymfonyOptions()['choice_label']);
+    self::assertSame('filter.all', $field->getSymfonyOptions()['placeholder']);
+  }
+
+  private static function findGroup(FormMapper $mapper): ?Group
+  {
+    foreach ($mapper->getNodes() as $node)
+    {
+      foreach ($node->getChildNodes() as $child)
+      {
+        if ($child instanceof Group)
+        {
+          return $child;
+        }
+      }
+    }
+
+    return null;
+  }
+}
+
+enum BackedEnumFixture: string
+{
+  case A = 'a';
+  case B = 'b';
+}

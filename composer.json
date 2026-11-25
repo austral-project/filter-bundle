@@ -1,40 +1,59 @@
 {
-    "name": "austral/filter-bundle",
-    "type": "symfony-bundle",
-    "description": "Builder and mapper to filter austral",
-    "keywords": [
-        "Austral",
-        "Mapper",
-        "Filter"
-    ],
-    "license": "MIT",
-    "homepage": "https://austral.dev",
-    "authors": [
-        {
-            "name": "Matthieu Beurel",
-            "email": "matthieu@austral.dev",
-            "role": "Developer"
-        }
-    ],
-    "require": {
-        "php": ">=8.4 <9.0",
-        "austral/tools-bundle": "^4.0",
-        "austral/form-bundle": "^4.0",
-        "austral/list-bundle": "^4.0"
-    },
-    "require-dev": {
-        "friendsofphp/php-cs-fixer": "^3.64",
-        "phpstan/phpstan": "^2.0",
-        "phpstan/phpstan-symfony": "^2.0"
-    },
-    "config": {
-        "sort-packages": true
-    },
-    "autoload": {
-        "psr-4": {
-            "Austral\\FilterBundle\\": ""
-        }
-    },
-    "minimum-stability": "dev",
-    "prefer-stable": true
+  "name": "austral/filter-bundle",
+  "type": "symfony-bundle",
+  "description": "Builder and mapper to filter austral",
+  "keywords": [
+    "Austral",
+    "Mapper",
+    "Filter"
+  ],
+  "license": "MIT",
+  "homepage": "https://austral.dev",
+  "authors": [
+    {
+      "name": "Matthieu Beurel",
+      "email": "matthieu@austral.dev",
+      "role": "Developer"
+    }
+  ],
+  "require": {
+    "ext-mbstring": "*",
+    "php": ">=8.4 <9.0",
+    "austral/form-bundle": "^4.0",
+    "doctrine/dbal": "^4.0",
+    "doctrine/orm": "^3.7",
+    "symfony/config": "^7.4",
+    "symfony/dependency-injection": "^7.4",
+    "symfony/event-dispatcher-contracts": "^3.4",
+    "symfony/form": "^7.4",
+    "symfony/http-foundation": "^7.4",
+    "symfony/http-kernel": "^7.4",
+    "symfony/options-resolver": "^7.4",
+    "symfony/yaml": "^7.4"
+  },
+  "require-dev": {
+    "friendsofphp/php-cs-fixer": "^3.64",
+    "phpstan/phpstan": "^2.0",
+    "phpstan/phpstan-symfony": "^2.0",
+    "phpunit/phpunit": "^11.5",
+    "symfony/event-dispatcher": "^7.4",
+    "symfony/twig-bridge": "^7.4",
+    "symfony/validator": "^7.4",
+    "twig/twig": "^3.0"
+  },
+  "config": {
+    "sort-packages": true
+  },
+  "autoload": {
+    "psr-4": {
+      "Austral\\FilterBundle\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Austral\\FilterBundle\\Tests\\": "tests/"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true
 }
