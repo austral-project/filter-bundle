@@ -1,0 +1,14 @@
+{#
+ # This file is part of the Austral Filter Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Austral filter theme: {{ include('@AustralFilter/filter/austral_filter.html.twig', {filter: views.default}) }},
+ # views built by FilterViewBuilder::build(). To change the markup, write a theme that extends this one and
+ # overrides some blocks (see blocks.html.twig), then include the theme instead of this one:
+ #
+ #   {% extends '@AustralFilter/filter/austral_filter.html.twig' %}
+ #   {% block austral_filter_active_item %}...{% endblock %}
+ #}
+{% use '@AustralFilter/filter/blocks.html.twig' %}
+{{- block('austral_filter') -}}
