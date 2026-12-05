@@ -92,7 +92,7 @@ final class ThemeTest extends TestCase
 
   public function testATheme(): void
   {
-    $xpath = $this->xpath($this->html('/admin/pages?filters[default][name]=hello', "{% extends '@AustralFilter/filter/austral_filter.html.twig' %}{% block austral_filter_active_item %}<li class=\"custom\">{{ active.value }}</li>{% endblock %}"));
+    $xpath = $this->xpath($this->html('/admin/pages?filters[default][name]=hello', "{% extends '@AustralFilter/filter/austral-filter.html.twig' %}{% block austral_filter_active_item %}<li class=\"custom\">{{ active.value }}</li>{% endblock %}"));
 
     self::assertSame('hello', $xpath->evaluate('string(//li[@class="custom"])'));
   }
@@ -124,7 +124,7 @@ final class ThemeTest extends TestCase
     $engine = new TwigRendererEngine(['form_div_layout.html.twig'], $twig);
     $twig->addRuntimeLoader(new FactoryRuntimeLoader([FormRenderer::class => static fn (): FormRenderer => new FormRenderer($engine)]));
 
-    $template = null !== $theme ? 'theme.html.twig' : '@AustralFilter/filter/austral_filter.html.twig';
+    $template = null !== $theme ? 'theme.html.twig' : '@AustralFilter/filter/austral-filter.html.twig';
     $html = '';
     foreach ($views as $view)
     {

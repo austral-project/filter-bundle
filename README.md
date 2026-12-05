@@ -87,7 +87,7 @@ $views = $filterViewBuilder->build($state, $request);         // austral.filter.
 ```
 
 ```twig
-{{ include('@AustralFilter/filter/austral_filter.html.twig', {filter: views.default}) }}
+{{ include('@AustralFilter/filter/austral-filter.html.twig', {filter: views.default}) }}
 ```
 
 The form is sent with GET, without CSRF token (it changes nothing). Its fields are rendered by the form
@@ -163,12 +163,12 @@ views[group]: name, id ({mapper}-filter-{group}), label, translation_domain, for
 
 ## Theme
 
-The minimal theme `@AustralFilter/filter/austral_filter.html.twig` renders the active values and the form,
+The minimal theme `@AustralFilter/filter/austral-filter.html.twig` renders the active values and the form,
 with escaped values. To change the markup, extend it and override the blocks you need (see
 `blocks.html.twig`):
 
 ```twig
-{% extends '@AustralFilter/filter/austral_filter.html.twig' %}
+{% extends '@AustralFilter/filter/austral-filter.html.twig' %}
 
 {% block austral_filter_active_item %}
   <li>{{ active.label|trans }}: {{ active.value }} <a href="{{ active.remove_url }}">×</a></li>

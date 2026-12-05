@@ -29,7 +29,7 @@ the session, their form is built with the new form-bundle and they give criteria
 - `SearchFilter` (one text in several properties), `EnumFilter` (choices from a backed enum),
   `NumberFilter` (a number with an operator), `ExistsFilter` (set / not set, empty or not for a
   collection) and `PeriodFilter` (today, last 7 days, this month...)
-- Minimal Twig theme `@AustralFilter/filter/austral_filter.html.twig`, to extend in the application theme
+- Minimal Twig theme `@AustralFilter/filter/austral-filter.html.twig`, to extend in the application theme
 - Tests (filters, criteria, mapper, factory, handler, Doctrine on SQLite, view builder, theme, container)
 
 ### Changed
