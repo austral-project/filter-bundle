@@ -37,7 +37,7 @@ final class FilterViewBuilderTest extends TestCase
     $view = $views['default'];
     self::assertSame('default', $view['name']);
     self::assertSame('pages-filter-default', $view['id']);
-    self::assertSame('filters.title', $view['label']);
+    self::assertSame('filter.title', $view['label']);
     self::assertSame('austral', $view['translation_domain']);
     self::assertInstanceOf(FormView::class, $view['form']);
     self::assertSame('/admin/pages', $view['action']);

@@ -41,7 +41,7 @@ final class FilterMapperTest extends TestCase
 
     self::assertSame(['default', 'homepage'], array_keys($mapper->getGroups()));
     self::assertSame($default, $mapper->filter('default'));
-    self::assertSame('filters.title', $default->getLabel());
+    self::assertSame('filter.title', $default->getLabel());
     self::assertSame('filters.homepage', $mapper->get('homepage')->getLabel());
     self::assertSame('filters.other', $mapper->filter('default', 'filters.other')->getLabel());
     self::assertTrue($mapper->has('homepage'));

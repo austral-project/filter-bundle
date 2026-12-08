@@ -115,3 +115,6 @@ The services are private: use the public aliases `austral.filter.*`.
 The templates of admin-bundle (`Filter/filters.html.twig`, `Filter/view-elements.html.twig`) read
 `filter.mapper.filters`, `oneFilter.formMapper.allFields` and `element.renderValue`: they become the view
 contract (`views[group].form`, `.preserved`, `.active`, `.clear_url`), see the README.
+
+The bundle has no template anymore: render the view with the filter theme of austral/design-bundle
+(`@AustralDesign/filter/austral-filter.html.twig` or `<twig:Austral:Filter filter="{{ views.default }}"/>`).

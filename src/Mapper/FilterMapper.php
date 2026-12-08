@@ -98,7 +98,7 @@ final class FilterMapper
    * The group of this name, created when it does not exist.
    *
    * @param string            $name
-   * @param string|false|null $label Title of the form, "filters.title" when created without label
+   * @param string|false|null $label Title of the form, "filter.title" when created without label
    *
    * @return FilterGroup
    */
@@ -110,7 +110,7 @@ final class FilterMapper
     }
     if (!isset($this->groups[$name]))
     {
-      $this->groups[$name] = new FilterGroup($this, $name, $label ?? 'filters.title');
+      $this->groups[$name] = new FilterGroup($this, $name, $label ?? 'filter.title');
     }
     elseif (null !== $label)
     {

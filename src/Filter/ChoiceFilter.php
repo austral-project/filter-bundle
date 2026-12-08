@@ -22,7 +22,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * Austral Choice Filter.
  *
  * One value (=) or several (IN) among the choices (label => value, as Symfony). The value 0 and the
- * value "0" are values like the others.
+ * value "0" are values like the others. The labels are translation keys, or shown as they are with
+ * translate_choices false (values of the data: levels, codes...).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -44,8 +45,10 @@ class ChoiceFilter extends Filter
         'multiple' => false,
         'widget' => self::WIDGET_SELECT,
         'placeholder' => 'filter.all',
+        'translate_choices' => true,
       ])
       ->setAllowedTypes('choices', 'array')
+      ->setAllowedTypes('translate_choices', 'bool')
       ->setAllowedTypes('multiple', 'bool')
       ->setAllowedValues('widget', [self::WIDGET_SELECT, self::WIDGET_CHOICE])
       ->setAllowedTypes('placeholder', ['string', 'bool'])
@@ -59,7 +62,12 @@ class ChoiceFilter extends Filter
    */
   public function buildForm(FormMapper $mapper): void
   {
-    $options = $this->fieldOptions(['multiple' => $this->options['multiple']] + $this->placeholderOptions());
+    $options = ['multiple' => $this->options['multiple']] + $this->placeholderOptions();
+    if (!$this->options['translate_choices'])
+    {
+      $options['form_options'] = ($options['form_options'] ?? []) + ['choice_translation_domain' => false];
+    }
+    $options = $this->fieldOptions($options);
     $mapper->add(self::WIDGET_CHOICE === $this->options['widget']
       ? ChoiceField::create($this->name, $this->options['choices'], $options)
       : SelectField::create($this->name, $this->options['choices'], $options));
@@ -129,7 +137,7 @@ class ChoiceFilter extends Filter
       $labels[] = $label ?? self::stringify($one);
     }
 
-    return [self::chip($this->getFieldNames(), $this->options['label'], \is_array($value) ? $labels : $labels[0], true)];
+    return [self::chip($this->getFieldNames(), $this->options['label'], \is_array($value) ? $labels : $labels[0], $this->options['translate_choices'])];
   }
 
   /**

@@ -37,9 +37,7 @@
     "phpstan/phpstan-symfony": "^2.0",
     "phpunit/phpunit": "^11.5",
     "symfony/event-dispatcher": "^7.4",
-    "symfony/twig-bridge": "^7.4",
-    "symfony/validator": "^7.4",
-    "twig/twig": "^3.0"
+    "symfony/validator": "^7.4"
   },
   "config": {
     "sort-packages": true

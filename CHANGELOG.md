@@ -12,6 +12,7 @@ the session, their form is built with the new form-bundle and they give criteria
 
 ### Added
 
+- `ChoiceFilter` option `translate_choices` (`true` by default): `false` for labels shown as they are (values of the data), in the options of the field (`choice_translation_domain`) and in the chip.
 - `FilterMapperFactory` (`austral.filter.mapper_factory`): creates a filter mapper between the events
   `FilterEvents::CONFIGURE_BEFORE` and `FilterEvents::CONFIGURE_AFTER`
 - `FilterHandler` (`austral.filter.handler`): reads the values of the filters from the query parameters
@@ -29,8 +30,7 @@ the session, their form is built with the new form-bundle and they give criteria
 - `SearchFilter` (one text in several properties), `EnumFilter` (choices from a backed enum),
   `NumberFilter` (a number with an operator), `ExistsFilter` (set / not set, empty or not for a
   collection) and `PeriodFilter` (today, last 7 days, this month...)
-- Minimal Twig theme `@AustralFilter/filter/austral-filter.html.twig`, to extend in the application theme
-- Tests (filters, criteria, mapper, factory, handler, Doctrine on SQLite, view builder, theme, container)
+- Tests (filters, criteria, mapper, factory, handler, Doctrine on SQLite, view builder, container)
 
 ### Changed
 
@@ -46,6 +46,7 @@ the session, their form is built with the new form-bundle and they give criteria
 
 ### Fixed
 
+- The default title of a group used the key `filters.title`, the theme and the README `filter.title`
 - In 4.x the filters were never submitted nor kept: `setRequest()` replaced the `RequestStack` of the
   constructor but was never called
 - Two ranges in the same list used the same parameters `:from` and `:to`
@@ -68,6 +69,8 @@ the session, their form is built with the new form-bundle and they give criteria
 - The options `formField`, `query`, `value.render`, `value.transform`, `range_conditions`
 - The dependencies on `austral/tools-bundle` and `austral/list-bundle`, and the template path and translation
   domain of admin-bundle written in the bundle
+- The templates: the bundle only builds the view (`FilterViewBuilder`), the markup is the filter theme of
+  austral/design-bundle (`@AustralDesign/filter/austral-filter.html.twig`, component `Austral:Filter`)
 
 ## [3.1.0] - 2022-09-17
 

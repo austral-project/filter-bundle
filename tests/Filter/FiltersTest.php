@@ -123,6 +123,24 @@ final class FiltersTest extends TestCase
     self::assertInstanceOf(SelectField::class, $field);
     self::assertSame('filter.all', $field->getSymfonyOptions()['placeholder']);
     self::assertFalse($field->getSymfonyOptions()['multiple']);
+    self::assertArrayNotHasKey('choice_translation_domain', $field->getSymfonyOptions(), 'The labels are translation keys by default.');
+  }
+
+  public function testChoicesShownAsTheyAre(): void
+  {
+    // Values of the data (levels of log...): neither the options nor the chip are translated
+    $filter = new ChoiceFilter('level', ['choices' => ['ERROR' => 400, 'CRITICAL' => 500], 'translate_choices' => false]);
+
+    self::assertSame('ERROR', $filter->display(400)[0]['value']);
+    self::assertFalse($filter->display(400)[0]['translate_value']);
+
+    $mapper = new FormMapper('default');
+    $filter->buildForm($mapper);
+    $field = $mapper->getField('level');
+    self::assertInstanceOf(SelectField::class, $field);
+    $options = $field->getSymfonyOptions();
+    self::assertFalse($options['choice_translation_domain']);
+    self::assertSame('filter.all', $options['placeholder'], 'The placeholder stays.');
   }
 
   public function testMultipleChoices(): void

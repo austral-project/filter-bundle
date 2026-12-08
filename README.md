@@ -86,12 +86,16 @@ can add, change or remove some (a domain, a status...).
 $views = $filterViewBuilder->build($state, $request);         // austral.filter.view_builder
 ```
 
+The bundle has no template: it builds the view of each group (see [View contract](#view-contract)), and the
+markup is the filter theme of [austral/design-bundle](https://github.com/austral-project/design-bundle):
+
 ```twig
-{{ include('@AustralFilter/filter/austral-filter.html.twig', {filter: views.default}) }}
+{{ include('@AustralDesign/filter/austral-filter.html.twig', {filter: views.default}) }}
+<twig:Austral:Filter filter="{{ views.default }}"/>
 ```
 
 The form is sent with GET, without CSRF token (it changes nothing). Its fields are rendered by the form
-theme of the application (the admin theme, or `@AustralForm/form/austral_layout.html.twig`). The other
+theme of the design system. The other
 query parameters (sort, other groups) are kept as hidden fields; the reset parameters (`page` by default)
 are dropped when a filter changes.
 
@@ -112,7 +116,7 @@ The name of a filter is its field name and its URL parameter: letters, digits an
 | Filter | Field | Criteria | Specific options |
 |---|---|---|---|
 | `TextFilter` | TextField | `LIKE %…%`, `%` and `_` searched as such | `operator` (`contains`, `equal`, `starts_with`, `ends_with`), `case_sensitive` (`false`) |
-| `ChoiceFilter` | SelectField / ChoiceField | `=`, or `IN` when multiple; `0` and `"0"` are values | `choices` (required, label => value), `multiple`, `widget` (`select`, `choice`), `placeholder` (`filter.all`) |
+| `ChoiceFilter` | SelectField / ChoiceField | `=`, or `IN` when multiple; `0` and `"0"` are values | `choices` (required, label => value), `multiple`, `widget` (`select`, `choice`), `placeholder` (`filter.all`), `translate_choices` (`false`: labels shown as they are, options and chip) |
 | `EntityFilter` | EntityField | `=` / `IN` on the association, the URL holds the ids | `class` (required), `multiple`, `choice_label`, `query_builder`, `placeholder` |
 | `BooleanFilter` | SelectField | `= true`, `= false`, `IS NULL` with `empty` | `empty` (`false`), `yes_label`, `no_label`, `empty_label`, `placeholder` |
 | `DateFilter` | DateField | the whole day: `>= day 00:00` and `< next day 00:00` | `display_format` (`Y-m-d`) |
@@ -163,20 +167,19 @@ views[group]: name, id ({mapper}-filter-{group}), label, translation_domain, for
 
 ## Theme
 
-The minimal theme `@AustralFilter/filter/austral-filter.html.twig` renders the active values and the form,
-with escaped values. To change the markup, extend it and override the blocks you need (see
-`blocks.html.twig`):
+The filter theme is in austral/design-bundle (`@AustralDesign/filter/austral-filter.html.twig`, blocks in
+`filter/blocks.html.twig`). To change the markup, extend it and override the blocks you need:
 
 ```twig
-{% extends '@AustralFilter/filter/austral-filter.html.twig' %}
+{% extends '@AustralDesign/filter/austral-filter.html.twig' %}
 
 {% block austral_filter_active_item %}
   <li>{{ active.label|trans }}: {{ active.value }} <a href="{{ active.remove_url }}">×</a></li>
 {% endblock %}
 ```
 
-Translation keys used by the filters and the theme: the labels, `filters.title`, `filter.all`,
-`filter.search`, `filter.clear`, `filter.remove` (`%label%`, `%value%`), `filter.boolean.yes`,
+Translation keys used by the filters and the theme: the labels, `filter.title`, `filter.all`,
+`filter.submit`, `filter.clear`, `filter.remove` (`%label%`, `%value%`), `filter.boolean.yes`,
 `filter.boolean.no`, `filter.boolean.empty`, `filter.search.entitled`, `filter.exists.yes`,
 `filter.exists.no`, `filter.period.{period}`.
 
