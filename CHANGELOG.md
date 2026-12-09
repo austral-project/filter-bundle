@@ -34,6 +34,7 @@ the session, their form is built with the new form-bundle and they give criteria
 
 ### Changed
 
+- **BREAKING** Every PHP file is in strict mode (`declare(strict_types=1)`): a scalar of the wrong type given to a method of the bundle (an `int` for a `string`, a numeric string for an `int`…) throws a `TypeError` instead of being converted
 - The filter mapper is no longer a shared service: create one per page with the factory
 - The values are read from the URL (form sent with GET, no CSRF token), not stored in the session
 - The filter types are renamed `TextFilter`, `ChoiceFilter`, `DateFilter`, `RangeFilter`, their options are
