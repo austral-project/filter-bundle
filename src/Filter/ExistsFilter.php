@@ -99,6 +99,6 @@ class ExistsFilter extends Filter
       return parent::display($value);
     }
 
-    return [self::chip($this->getFieldNames(), $this->options['label'], $value ? $this->options['yes_label'] : $this->options['no_label'], true)];
+    return [$this->chip($this->getFieldNames(), $this->options['label'], $value ? $this->options['yes_label'] : $this->options['no_label'], true)];
   }
 }

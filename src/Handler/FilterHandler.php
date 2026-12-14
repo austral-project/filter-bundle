@@ -69,7 +69,7 @@ final class FilterHandler
       $groupCriteria = [];
       foreach ($group->getVisibleFilters() as $filterName => $filter)
       {
-        $value = $filter->normalize(self::validData($groupForm, $filter->getFieldNames()));
+        $value = $filter->normalize($this->validData($groupForm, $filter->getFieldNames()));
         if (null !== $value)
         {
           $groupValues[$filterName] = $value;
@@ -94,7 +94,7 @@ final class FilterHandler
    *
    * @return array<string, mixed>
    */
-  private static function validData(FormInterface $groupForm, array $fieldNames): array
+  private function validData(FormInterface $groupForm, array $fieldNames): array
   {
     $data = [];
     foreach ($fieldNames as $fieldName)

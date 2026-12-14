@@ -170,6 +170,6 @@ class PeriodFilter extends Filter
       return parent::display($value);
     }
 
-    return [self::chip($this->getFieldNames(), $this->options['label'], $this->options['label_prefix'].$value, true)];
+    return [$this->chip($this->getFieldNames(), $this->options['label'], $this->options['label_prefix'].$value, true)];
   }
 }

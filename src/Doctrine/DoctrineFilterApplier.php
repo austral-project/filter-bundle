@@ -143,7 +143,7 @@ final class DoctrineFilterApplier
     {
       if ($metadata->hasField($field) || !$this->isCollection($metadata, $criterion->path, $field))
       {
-        return $this->condition($queryBuilder, "{$alias}.{$field}", $criterion, self::fieldType($metadata, $criterion->path, $field));
+        return $this->condition($queryBuilder, "{$alias}.{$field}", $criterion, $this->fieldType($metadata, $criterion->path, $field));
       }
       if (\in_array($criterion->operator, [Operator::IS_NULL, Operator::IS_NOT_NULL], true))
       {
@@ -182,7 +182,7 @@ final class DoctrineFilterApplier
     }
     else
     {
-      $condition = $this->condition($queryBuilder, "{$current}.{$field}", $criterion, self::fieldType($metadata, $criterion->path, $field));
+      $condition = $this->condition($queryBuilder, "{$current}.{$field}", $criterion, $this->fieldType($metadata, $criterion->path, $field));
     }
 
     return "EXISTS ({$dql} WHERE {$subAlias}.{$identifier} = {$alias}.{$identifier} AND {$condition})";
@@ -217,7 +217,7 @@ final class DoctrineFilterApplier
     }
     else
     {
-      $queryBuilder->setParameter($parameter, self::dateForType($value, $type), $type);
+      $queryBuilder->setParameter($parameter, $this->dateForType($value, $type), $type);
     }
 
     return match ($operator)
@@ -270,7 +270,7 @@ final class DoctrineFilterApplier
    *
    * @return mixed
    */
-  private static function dateForType(mixed $value, string $type): mixed
+  private function dateForType(mixed $value, string $type): mixed
   {
     if (!$value instanceof \DateTimeInterface)
     {
@@ -291,7 +291,7 @@ final class DoctrineFilterApplier
    *
    * @return string|null
    */
-  private static function fieldType(ClassMetadata $metadata, string $path, string $field): ?string
+  private function fieldType(ClassMetadata $metadata, string $path, string $field): ?string
   {
     if ($metadata->hasField($field))
     {

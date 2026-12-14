@@ -118,3 +118,19 @@ contract (`views[group].form`, `.preserved`, `.active`, `.clear_url`), see the R
 
 The bundle has no template anymore: render the view with the filter theme of austral/design-bundle
 (`@AustralDesign/filter/austral-filter.html.twig` or `<twig:Austral:Filter filter="{{ views.default }}"/>`).
+
+### Protected helper methods are no longer static
+
+These protected methods are now instance methods:
+
+- `Filter::stringify()` and `chip()`
+
+A subclass that overrides one of them must declare it without `static` (PHP refuses a static method that overrides a non-static one). A call through `self::` or `static::` from an instance method still works; prefer `$this->`.
+
+```php
+// Before
+protected static function viewBox(string $path): string
+
+// After
+protected function viewBox(string $path): string
+```

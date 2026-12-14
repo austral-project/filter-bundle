@@ -129,6 +129,6 @@ class BooleanFilter extends Filter
       default => $this->options['empty_label'],
     };
 
-    return [self::chip($this->getFieldNames(), $this->options['label'], $label, true)];
+    return [$this->chip($this->getFieldNames(), $this->options['label'], $label, true)];
   }
 }

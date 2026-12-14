@@ -122,6 +122,6 @@ class EntityFilter extends Filter
       return parent::display($value);
     }
 
-    return [self::chip($this->getFieldNames(), $this->options['label'], \is_array($value) ? array_values(array_map(self::stringify(...), $value)) : self::stringify($value))];
+    return [$this->chip($this->getFieldNames(), $this->options['label'], \is_array($value) ? array_values(array_map($this->stringify(...), $value)) : $this->stringify($value))];
   }
 }

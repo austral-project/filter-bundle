@@ -161,7 +161,7 @@ abstract class Filter
    */
   public function display(mixed $value): array
   {
-    return [self::chip($this->getFieldNames(), $this->options['label'], $this->formatValue($value))];
+    return [$this->chip($this->getFieldNames(), $this->options['label'], $this->formatValue($value))];
   }
 
   /**
@@ -188,7 +188,7 @@ abstract class Filter
       return (string) ($this->options['format'])($value);
     }
 
-    return self::stringify($value);
+    return $this->stringify($value);
   }
 
   /**
@@ -196,7 +196,7 @@ abstract class Filter
    *
    * @return string
    */
-  protected static function stringify(mixed $value): string
+  protected function stringify(mixed $value): string
   {
     return match (true)
     {
@@ -205,7 +205,7 @@ abstract class Filter
       $value instanceof \DateTimeInterface => $value->format('Y-m-d'),
       \is_bool($value) => $value ? '1' : '0',
       \is_scalar($value), $value instanceof \Stringable => (string) $value,
-      \is_array($value) => implode(', ', array_map(self::stringify(...), $value)),
+      \is_array($value) => implode(', ', array_map($this->stringify(...), $value)),
       default => get_debug_type($value),
     };
   }
@@ -219,7 +219,7 @@ abstract class Filter
    *
    * @return array{fields: list<string>, label: string|false, label_parameters: array<string, mixed>, value: string|list<string>, translate_value: bool}
    */
-  protected static function chip(array $fields, string|false $label, string|array $value, bool $translateValue = false, array $labelParameters = []): array
+  protected function chip(array $fields, string|false $label, string|array $value, bool $translateValue = false, array $labelParameters = []): array
   {
     return [
       'fields' => $fields,

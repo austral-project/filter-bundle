@@ -115,10 +115,10 @@ class ChoiceFilter extends Filter
   {
     if (\is_array($value))
     {
-      return [new Criterion($this->getPropertyPath(), Operator::IN, array_map(self::queryValue(...), $value))];
+      return [new Criterion($this->getPropertyPath(), Operator::IN, array_map($this->queryValue(...), $value))];
     }
 
-    return [new Criterion($this->getPropertyPath(), Operator::EQUAL, self::queryValue($value))];
+    return [new Criterion($this->getPropertyPath(), Operator::EQUAL, $this->queryValue($value))];
   }
 
   /**
@@ -136,10 +136,10 @@ class ChoiceFilter extends Filter
     foreach ((array) $value as $one)
     {
       $label = $this->choiceLabel($one);
-      $labels[] = $label ?? self::stringify($one);
+      $labels[] = $label ?? $this->stringify($one);
     }
 
-    return [self::chip($this->getFieldNames(), $this->options['label'], \is_array($value) ? $labels : $labels[0], $this->options['translate_choices'])];
+    return [$this->chip($this->getFieldNames(), $this->options['label'], \is_array($value) ? $labels : $labels[0], $this->options['translate_choices'])];
   }
 
   /**
@@ -180,7 +180,7 @@ class ChoiceFilter extends Filter
    *
    * @return mixed
    */
-  private static function queryValue(mixed $value): mixed
+  private function queryValue(mixed $value): mixed
   {
     return $value instanceof \BackedEnum ? $value->value : $value;
   }

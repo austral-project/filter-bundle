@@ -47,7 +47,7 @@ final class FilterViewBuilder
     $views = [];
     foreach ($mapper->getGroups() as $name => $group)
     {
-      $withoutGroup = self::clean(self::without($query, [$parameter, $name]));
+      $withoutGroup = $this->clean($this->without($query, [$parameter, $name]));
 
       $active = [];
       $values = $state->getValues($name);
@@ -62,9 +62,9 @@ final class FilterViewBuilder
           $withoutChip = $query;
           foreach ($chip['fields'] as $field)
           {
-            $withoutChip = self::without($withoutChip, [$parameter, $name, $field]);
+            $withoutChip = $this->without($withoutChip, [$parameter, $name, $field]);
           }
-          $active[] = ['filter' => $filterName] + $chip + ['remove_url' => self::url($action, self::clean($withoutChip))];
+          $active[] = ['filter' => $filterName] + $chip + ['remove_url' => $this->url($action, $this->clean($withoutChip))];
         }
       }
 
@@ -75,10 +75,10 @@ final class FilterViewBuilder
         'translation_domain' => $mapper->getOption('translation_domain'),
         'form' => $state->getForm($name)->createView(),
         'action' => $action,
-        'preserved' => self::flatten($withoutGroup),
+        'preserved' => $this->flatten($withoutGroup),
         'active' => $active,
         'has_values' => $state->hasValues($name),
-        'clear_url' => self::url($action, $withoutGroup),
+        'clear_url' => $this->url($action, $withoutGroup),
       ];
     }
 
@@ -91,7 +91,7 @@ final class FilterViewBuilder
    *
    * @return string
    */
-  private static function url(string $action, array $query): string
+  private function url(string $action, array $query): string
   {
     return [] === $query ? $action : $action.'?'.http_build_query($query);
   }
@@ -104,7 +104,7 @@ final class FilterViewBuilder
    *
    * @return array<array-key, mixed>
    */
-  private static function without(array $query, array $path): array
+  private function without(array $query, array $path): array
   {
     if ([] === $path)
     {
@@ -122,7 +122,7 @@ final class FilterViewBuilder
     }
     elseif (\is_array($query[$key]))
     {
-      $query[$key] = self::without($query[$key], $path);
+      $query[$key] = $this->without($query[$key], $path);
     }
 
     return $query;
@@ -135,13 +135,13 @@ final class FilterViewBuilder
    *
    * @return array<array-key, mixed>
    */
-  private static function clean(array $query): array
+  private function clean(array $query): array
   {
     foreach ($query as $key => $value)
     {
       if (\is_array($value))
       {
-        $value = self::clean($value);
+        $value = $this->clean($value);
       }
       if (null === $value || '' === $value || [] === $value)
       {
@@ -164,7 +164,7 @@ final class FilterViewBuilder
    *
    * @return list<array{name: string, value: string}>
    */
-  private static function flatten(array $query, ?string $prefix = null): array
+  private function flatten(array $query, ?string $prefix = null): array
   {
     $fields = [];
     foreach ($query as $key => $value)
@@ -172,7 +172,7 @@ final class FilterViewBuilder
       $name = null === $prefix ? (string) $key : "{$prefix}[{$key}]";
       if (\is_array($value))
       {
-        array_push($fields, ...self::flatten($value, $name));
+        array_push($fields, ...$this->flatten($value, $name));
       }
       elseif (\is_scalar($value))
       {

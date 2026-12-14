@@ -128,7 +128,7 @@ class RangeFilter extends Filter
     {
       if (null !== $value[$bound])
       {
-        $chips[] = self::chip([$fieldName], $this->options["{$bound}_label"], $this->formatValue($value[$bound]));
+        $chips[] = $this->chip([$fieldName], $this->options["{$bound}_label"], $this->formatValue($value[$bound]));
       }
     }
 
