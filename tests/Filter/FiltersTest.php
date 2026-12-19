@@ -286,6 +286,20 @@ final class FiltersTest extends TestCase
     self::assertSame(Category::class, $field->getSymfonyOptions()['class']);
     self::assertSame('name', $field->getSymfonyOptions()['choice_label']);
     self::assertSame('filter.all', $field->getSymfonyOptions()['placeholder']);
+    self::assertFalse($field->isCreateEnabled(), 'A filter does not create the entity.');
+    self::assertFalse($field->isEditEnabled(), 'A filter does not edit the entity.');
+  }
+
+  public function testTheEntityFieldNeverAllowsCreateOrEdit(): void
+  {
+    // A filter never shows the create or edit button: field_options cannot enable them
+    $mapper = new FormMapper('default');
+    new EntityFilter('category', ['class' => Category::class, 'field_options' => ['allow' => ['create' => true, 'edit' => true]]])->buildForm($mapper);
+
+    $field = $mapper->getField('category');
+    self::assertInstanceOf(EntityField::class, $field);
+    self::assertFalse($field->isCreateEnabled());
+    self::assertFalse($field->isEditEnabled());
   }
 
   private static function findGroup(FormMapper $mapper): ?Group

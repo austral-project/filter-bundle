@@ -45,6 +45,9 @@ the session, their form is built with the new form-bundle and they give criteria
 - Text search is case insensitive by default
 - Explicit services: no autowiring, no autoconfiguration, private services and public aliases
 - The sources are in `src/`
+- `EntityFilter` never shows the create / edit buttons of `EntityField`: its option `allow` is always
+  `{create: false, edit: false}`, even with `field_options` (requires an up-to-date form-bundle 4.x, where
+  `EntityField` has the option `allow`)
 
 ### Fixed
 

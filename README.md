@@ -117,7 +117,7 @@ The name of a filter is its field name and its URL parameter: letters, digits an
 |---|---|---|---|
 | `TextFilter` | TextField | `LIKE %…%`, `%` and `_` searched as such | `operator` (`contains`, `equal`, `starts_with`, `ends_with`), `case_sensitive` (`false`) |
 | `ChoiceFilter` | SelectField / ChoiceField | `=`, or `IN` when multiple; `0` and `"0"` are values | `choices` (required, label => value), `multiple`, `widget` (`select`, `choice`), `placeholder` (`filter.all`), `translate_choices` (`false`: labels shown as they are, options and chip) |
-| `EntityFilter` | EntityField | `=` / `IN` on the association, the URL holds the ids | `class` (required), `multiple`, `choice_label`, `query_builder`, `placeholder` |
+| `EntityFilter` | EntityField | `=` / `IN` on the association, the URL holds the ids | `class` (required), `multiple`, `choice_label`, `query_builder`, `placeholder`; never shows the create / edit buttons of `EntityField` (`allow` forced to `false`) |
 | `BooleanFilter` | SelectField | `= true`, `= false`, `IS NULL` with `empty` | `empty` (`false`), `yes_label`, `no_label`, `empty_label`, `placeholder` |
 | `DateFilter` | DateField | the whole day: `>= day 00:00` and `< next day 00:00` | `display_format` (`Y-m-d`) |
 | `RangeFilter` | two fields `{name}_from` / `{name}_to` in a group | `>= from`, `<= to` (dates: `< to + 1 day`) | `type` (`date`, `number`), `from_label`, `to_label`, `display_format` |

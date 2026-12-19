@@ -23,7 +23,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * Austral Entity Filter.
  *
  * One entity (=) or several (IN) of an association. The URL holds the ids; the criterion compares the
- * association with the entities, so Doctrine compares their ids.
+ * association with the entities, so Doctrine compares their ids. The field never creates nor edits the entity
+ * in a modal (allow.create and allow.edit are always false, even with field_options).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -67,7 +68,9 @@ class EntityFilter extends Filter
     {
       $options['form_options'] = ['placeholder' => $this->options['placeholder']];
     }
-    $mapper->add(EntityField::create($this->name, $this->options['class'], $this->fieldOptions($options)));
+    $fieldOptions = $this->fieldOptions($options);
+    $fieldOptions['allow'] = ['create' => false, 'edit' => false];
+    $mapper->add(EntityField::create($this->name, $this->options['class'], $fieldOptions));
   }
 
   /**
