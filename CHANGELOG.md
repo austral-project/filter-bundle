@@ -48,6 +48,7 @@ the session, their form is built with the new form-bundle and they give criteria
 - `EntityFilter` never shows the create / edit buttons of `EntityField`: its option `allow` is always
   `{create: false, edit: false}`, even with `field_options` (requires an up-to-date form-bundle 4.x, where
   `EntityField` has the option `allow`)
+- Structure recommended by Symfony: `config/` at the root of the package (`AustralFilterBundle::getPath()`)
 
 ### Fixed
 
