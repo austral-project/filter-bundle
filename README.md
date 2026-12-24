@@ -174,7 +174,11 @@ The filter theme is in austral/design-bundle (`@AustralDesign/filter/austral-fil
 {% extends '@AustralDesign/filter/austral-filter.html.twig' %}
 
 {% block austral_filter_active_item %}
-  <li>{{ active.label|trans }}: {{ active.value }} <a href="{{ active.remove_url }}">×</a></li>
+  {% set values = active.value is iterable ? active.value : [active.value] %}
+  {% if active.translate_value %}
+    {% set values = values|map(value => value|trans({}, domain)) %}
+  {% endif %}
+  <li>{{ active.label|trans({}, domain) }}: {{ values|join(', ') }} <a href="{{ active.remove_url }}">×</a></li>
 {% endblock %}
 ```
 
