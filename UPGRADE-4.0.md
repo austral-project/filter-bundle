@@ -83,6 +83,13 @@ are searched as such.
 A range is two fields `{name}_from` and `{name}_to` in a group, with the labels
 `fields.{name}.from.entitled` and `fields.{name}.to.entitled` (as in 3.1).
 
+The dates of the active filters (`DateFilter`, `RangeFilter`) are shown in the format of their field: `d/m/Y`, or
+`Y-m-d` with `'field_options' => ['date_format' => 'yyyy-MM-dd']`. Set `display_format` for another format:
+
+```php
+new DateFilter('created', ['display_format' => 'Y-m-d']);
+```
+
 ### Criteria instead of DQL
 
 `Filter::generateQueryBuilder()` is removed. The filters give `Criterion` objects, applied by

@@ -172,6 +172,70 @@ final class FilterHandlerTest extends TestCase
     self::assertSame([], $this->handle('/articles?filters[default][title][]=a')->getValues());
   }
 
+  public function testAnUnknownFilterIsIgnored(): void
+  {
+    $state = $this->handle('/articles?filters[default][removed]=a&filters[default][old][]=b&filters[default][title]=hello&filters[default][status]=draft');
+
+    self::assertSame(['title' => 'hello', 'status' => 'draft'], $state->getValues());
+    self::assertSame(['Hello Sport'], $this->titles($state));
+    self::assertTrue($state->getForm()->isValid());
+    self::assertCount(0, $state->getForm()->getErrors(true));
+  }
+
+  public function testAnInvalidValueIsStillAnError(): void
+  {
+    $state = $this->handle('/articles?filters[default][removed]=a&filters[default][enabled]=maybe&filters[default][createdAt]=2026-13-45&filters[default][title]=hello');
+    $form = $state->getForm();
+
+    self::assertFalse($form->isValid());
+    self::assertCount(1, $form->get('default')->get('enabled')->getErrors());
+    self::assertCount(1, $form->get('default')->get('createdAt')->getErrors());
+    self::assertCount(2, $form->getErrors(true), 'No error for the unknown filter.');
+    self::assertSame(['title' => 'hello'], $state->getValues());
+  }
+
+  public function testATextOnANumber(): void
+  {
+    foreach (['Zero' => 0, 'Six' => 6, 'Sixteen' => 16] as $title => $price)
+    {
+      $this->entityManager->persist(Article::create(['title' => $title, 'price' => $price]));
+    }
+    $this->entityManager->flush();
+    $mapper = new FilterMapper('articles');
+    $mapper->filter()
+      ->add(new TextFilter('price'))
+      ->add(new TextFilter('strict', ['property_path' => 'price', 'operator' => TextFilter::EQUAL, 'case_sensitive' => true]))
+      ->add(new SearchFilter('search', ['properties' => ['title', 'price']]));
+    $titles = fn (string $query): array => $this->titles($this->handler->handle($mapper, Request::create("/articles?{$query}")));
+
+    self::assertSame(['Six', 'Sixteen'], $titles('filters[default][price]=6'));
+    self::assertSame(['Six'], $titles('filters[default][strict]=6'));
+    self::assertSame([], $titles('filters[default][strict]=abc'));
+    self::assertSame(['Six', 'Sixteen'], $titles('filters[default][search]=6'));
+    self::assertSame(['Other'], $titles('filters[default][search]=other'), 'A text does not find the number 0.');
+  }
+
+  public function testTheActiveValuesAreShownAsInTheFields(): void
+  {
+    $mapper = new FilterMapper('articles');
+    $mapper->filter()
+      ->add(new EntityFilter('category', ['class' => Category::class, 'choice_label' => static fn (Category $category, int $key, string $value): string => "{$category->name} ({$value})"]))
+      ->add(new DateFilter('createdAt'))
+      ->add(new DateFilter('iso', ['property_path' => 'createdAt', 'field_options' => ['date_format' => 'yyyy-MM-dd']]));
+
+    $state = $this->handler->handle($mapper, Request::create("/articles?filters[default][category]={$this->sport->id}&filters[default][createdAt]=26/11/2026&filters[default][iso]=2026-11-26"));
+    $view = $state->getForm()->createView()['default'];
+    $active = static fn (string $filter): mixed => $mapper->filter()->getVisibleFilters()[$filter]->display($state->getValue('default', $filter))[0]['value'];
+
+    self::assertSame(['Hello Sport'], $this->titles($state));
+    self::assertContains("Sport ({$this->sport->id})", array_column($view['category']->vars['choices'], 'label'));
+    self::assertSame("Sport ({$this->sport->id})", $active('category'));
+    self::assertSame('26/11/2026', $view['createdAt']->vars['value']);
+    self::assertSame('26/11/2026', $active('createdAt'));
+    self::assertSame('2026-11-26', $view['iso']->vars['value']);
+    self::assertSame('2026-11-26', $active('iso'));
+  }
+
   public function testHiddenFiltersAreNotRead(): void
   {
     $mapper = new FilterMapper('articles');

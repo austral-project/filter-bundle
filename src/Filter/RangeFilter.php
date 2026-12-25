@@ -45,7 +45,7 @@ class RangeFilter extends Filter
       'type' => self::TYPE_DATE,
       'from_label' => "fields.{$this->name}.from.entitled",
       'to_label' => "fields.{$this->name}.to.entitled",
-      'display_format' => 'Y-m-d',
+      'display_format' => DateFilter::displayFormat(...),
     ]);
     $resolver->setAllowedValues('type', [self::TYPE_DATE, self::TYPE_NUMBER])
       ->setAllowedTypes('from_label', ['string', 'bool'])

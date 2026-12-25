@@ -73,7 +73,8 @@ $filterApplier->apply($queryBuilder, $state->getCriteria('default')); // austral
 ```
 
 The handler submits the form of each group with its URL parameters. Only the valid fields give a value: a
-malformed date, an unknown choice or an unknown id is ignored. `FilterState` gives the values
+malformed date, an unknown choice or an unknown id is ignored, and so is a filter that no longer exists (an old
+bookmark). `FilterState` gives the values
 (`getValues()`, `getValue()`, `hasValues()`), the criteria (`getCriteria()`) and the forms (`getForm()`) of
 each group.
 
@@ -116,11 +117,11 @@ The name of a filter is its field name and its URL parameter: letters, digits an
 | Filter | Field | Criteria | Specific options |
 |---|---|---|---|
 | `TextFilter` | TextField | `LIKE %…%`, `%` and `_` searched as such | `operator` (`contains`, `equal`, `starts_with`, `ends_with`), `case_sensitive` (`false`) |
-| `ChoiceFilter` | SelectField / ChoiceField | `=`, or `IN` when multiple; `0` and `"0"` are values | `choices` (required, label => value), `multiple`, `widget` (`select`, `choice`), `placeholder` (`filter.all`), `translate_choices` (`false`: labels shown as they are, options and chip) |
-| `EntityFilter` | EntityField | `=` / `IN` on the association, the URL holds the ids | `class` (required), `multiple`, `choice_label`, `query_builder`, `placeholder`; never shows the create / edit buttons of `EntityField` (`allow` forced to `false`) |
+| `ChoiceFilter` | SelectField / ChoiceField | `=`, or `IN` when multiple; `0` and `"0"` are values | `choices` (required, label => value), `multiple`, `widget` (`select`, `choice`), `placeholder` (`filter.all`), `translate_choices` (`true`; `false`: labels shown as they are, options and chip) |
+| `EntityFilter` | EntityField | `=` / `IN` on the association, the URL holds the ids | `class` (required), `multiple`, `choice_label` (property path, or callable as in `EntityType`: the label in the field and in the active filters, the text of the entity by default), `query_builder`, `placeholder`; never shows the create / edit buttons of `EntityField` (`allow` forced to `false`) |
 | `BooleanFilter` | SelectField | `= true`, `= false`, `IS NULL` with `empty` | `empty` (`false`), `yes_label`, `no_label`, `empty_label`, `placeholder` |
-| `DateFilter` | DateField | the whole day: `>= day 00:00` and `< next day 00:00` | `display_format` (`Y-m-d`) |
-| `RangeFilter` | two fields `{name}_from` / `{name}_to` in a group | `>= from`, `<= to` (dates: `< to + 1 day`) | `type` (`date`, `number`), `from_label`, `to_label`, `display_format` |
+| `DateFilter` | DateField | the whole day: `>= day 00:00` and `< next day 00:00` | `display_format` (PHP format in the active filters; by default the format of the field: `d/m/Y`, or `Y-m-d` with `'field_options' => ['date_format' => 'yyyy-MM-dd']`) |
+| `RangeFilter` | two fields `{name}_from` / `{name}_to` in a group | `>= from`, `<= to` (dates: `< to + 1 day`) | `type` (`date`, `number`), `from_label`, `to_label`, `display_format` (as `DateFilter`) |
 | `SearchFilter` | TextField | one text in several properties, OR between them | `properties` (required), and the options of `TextFilter`; label `filter.search.entitled` |
 | `EnumFilter` | SelectField / ChoiceField | a `ChoiceFilter` on the cases of a backed enum, compared by backing value | `enum` (required), `label_prefix` (label `{prefix}{value}`, the case name without), `cases` |
 | `NumberFilter` | NumberField | a number with an operator, `0` is a value | `operator` (`=` by default, `<>`, `>`, `>=`, `<`, `<=`) |
@@ -144,7 +145,10 @@ A filter gives conditions, not DQL: `Criterion` objects (path, `Operator`, value
   right (`translates.title`, `tags.name`); on a collection itself, `IS NULL` / `IS NOT NULL` become
   `IS EMPTY` / `IS NOT EMPTY` and `=` / `IN` compare its elements;
 - every value is a parameter with a unique name, typed from the mapping of the field;
-- `IN` takes an array, `IS NULL` / `IS NOT NULL` take no value, `LIKE` escapes with `!`
+- a text searched in a field that is not a text (`LIKE`, case insensitive comparison, or `=` between a number and a
+  text that is not one) is compared with the text of the field, `CONCAT(field, '')`: `6` finds the prices 6 and 16.
+  A date is compared as the database writes it (`2026-11-25`);
+- `IN` takes an array (with booleans or dates, it becomes one `=` per value, OR between them), `IS NULL` / `IS NOT NULL` take no value, `LIKE` escapes with `!`
   (`DoctrineFilterApplier::escapeLike()`);
 - a case insensitive criterion compares `LOWER()` of the field.
 

@@ -30,6 +30,7 @@ use Austral\FormBundle\Field\SelectField;
 use Austral\FormBundle\Field\TextField;
 use Austral\FormBundle\Layout\Group;
 use Austral\FormBundle\Mapper\FormMapper;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
@@ -233,8 +234,8 @@ final class FiltersTest extends TestCase
       new Criterion('createdAt', Operator::LESS, new \DateTimeImmutable('2026-12-01')),
     ], $filter->criteria($value));
     self::assertSame([
-      ['fields' => ['created_from'], 'label' => 'fields.created.from.entitled', 'label_parameters' => [], 'value' => '2026-11-01', 'translate_value' => false],
-      ['fields' => ['created_to'], 'label' => 'fields.created.to.entitled', 'label_parameters' => [], 'value' => '2026-11-30', 'translate_value' => false],
+      ['fields' => ['created_from'], 'label' => 'fields.created.from.entitled', 'label_parameters' => [], 'value' => '01/11/2026', 'translate_value' => false],
+      ['fields' => ['created_to'], 'label' => 'fields.created.to.entitled', 'label_parameters' => [], 'value' => '30/11/2026', 'translate_value' => false],
     ], $filter->display($value));
     self::assertNull($filter->normalize(['created_from' => null]));
     self::assertNull($filter->normalize(['created_from' => 5]));
@@ -246,6 +247,32 @@ final class FiltersTest extends TestCase
     $group = $mapper->findNode('default-group-created') ?? self::findGroup($mapper);
     self::assertInstanceOf(Group::class, $group);
     self::assertSame(['created_from', 'created_to'], $group->getFieldNames());
+  }
+
+  /**
+   * @return iterable<string, array{array<string, mixed>, string}>
+   */
+  public static function dateFormats(): iterable
+  {
+    yield 'default format of the field' => [[], '25/11/2026'];
+    yield 'other field options' => [['field_options' => ['required' => true]], '25/11/2026'];
+    yield 'dd/MM/yyyy' => [['field_options' => ['date_format' => 'dd/MM/yyyy']], '25/11/2026'];
+    yield 'yyyy-MM-dd' => [['field_options' => ['date_format' => 'yyyy-MM-dd']], '2026-11-25'];
+    yield 'explicit display_format' => [['display_format' => 'd.m.y'], '25.11.26'];
+    yield 'explicit display_format and format of the field' => [['display_format' => 'd.m.y', 'field_options' => ['date_format' => 'yyyy-MM-dd']], '25.11.26'];
+    yield 'format first' => [['display_format' => 'd.m.y', 'format' => static fn (\DateTimeInterface $date): string => $date->format('Y')], '2026'];
+  }
+
+  /**
+   * @param array<string, mixed> $options
+   */
+  #[DataProvider('dateFormats')]
+  public function testTheDateFormat(array $options, string $expected): void
+  {
+    $day = new \DateTimeImmutable('2026-11-25');
+
+    self::assertSame([$expected], array_column(new DateFilter('createdAt', $options)->display($day), 'value'));
+    self::assertSame([$expected, $expected], array_column(new RangeFilter('created', $options)->display(['from' => $day, 'to' => $day]), 'value'));
   }
 
   public function testNumberRange(): void
@@ -290,6 +317,68 @@ final class FiltersTest extends TestCase
     self::assertFalse($field->isEditEnabled(), 'A filter does not edit the entity.');
   }
 
+  /**
+   * @return iterable<string, array{array<string, mixed>, string}>
+   */
+  public static function entityLabels(): iterable
+  {
+    yield 'no choice_label' => [[], 'text 7'];
+    yield 'property' => [['choice_label' => 'title'], 'title 7'];
+    yield 'nested path' => [['choice_label' => 'parent.title'], 'title 1'];
+    yield 'property named as the PHP function "key"' => [['choice_label' => 'key'], 'key 7'];
+    yield 'property named as the PHP function "date"' => [['choice_label' => 'date'], 'date 7'];
+    yield 'closure' => [['choice_label' => static fn (EntityFixture $entity): string => strtoupper($entity->title)], 'TITLE 7'];
+    yield 'array callable' => [['choice_label' => [EntityFixture::class, 'label']], 'label 7'];
+    yield 'integer label' => [['choice_label' => 'id'], '7'];
+    yield 'stringable label' => [['choice_label' => 'parent'], 'text 1'];
+    yield 'empty label' => [['choice_label' => static fn (): string => ''], ''];
+    yield 'null label' => [['choice_label' => static fn (): ?string => null], 'text 7'];
+    yield 'array label' => [['choice_label' => static fn (): array => ['a']], 'text 7'];
+    yield 'object label' => [['choice_label' => static fn (): object => new \stdClass()], 'text 7'];
+    yield 'format first' => [['choice_label' => 'title', 'format' => static fn (EntityFixture $entity): string => "format {$entity->id}"], 'format 7'];
+  }
+
+  /**
+   * @param array<string, mixed> $options
+   */
+  #[DataProvider('entityLabels')]
+  public function testTheEntityLabel(array $options, string $expected): void
+  {
+    $filter = new EntityFilter('category', ['class' => EntityFixture::class] + $options);
+
+    self::assertSame([['fields' => ['category'], 'label' => 'fields.category.entitled', 'label_parameters' => [], 'value' => $expected, 'translate_value' => false]], $filter->display(new EntityFixture(7, new EntityFixture(1))));
+  }
+
+  public function testTheLabelsOfSeveralEntities(): void
+  {
+    $entities = [new EntityFixture(7), new EntityFixture(8)];
+    $value = static fn (array $options): string|array => new EntityFilter('category', ['class' => EntityFixture::class, 'multiple' => true] + $options)->display($entities)[0]['value'];
+
+    self::assertSame(['title 7', 'title 8'], $value(['choice_label' => 'title']));
+    self::assertSame(['text 7', 'text 8'], $value([]));
+    self::assertSame(['text 7', 'ok'], $value(['choice_label' => static fn (EntityFixture $entity): ?string => 8 === $entity->id ? 'ok' : null]), 'Each label has its own fallback.');
+    self::assertSame('2 entities', $value(['choice_label' => 'title', 'format' => static fn (array $entities): string => \count($entities).' entities']));
+  }
+
+  public function testTheArgumentsOfACallableChoiceLabel(): void
+  {
+    $calls = [];
+    $label = static function (object $entity, mixed $key, mixed $value) use (&$calls): string {
+      $calls[] = [$entity, $key, $value];
+
+      return 'label';
+    };
+    $filter = new EntityFilter('category', ['class' => EntityFixture::class, 'choice_label' => $label]);
+    $first = new EntityFixture(7);
+    $second = new EntityFixture(8);
+    $withoutId = new \stdClass();
+
+    $filter->display($first);
+    $filter->display([$first, $second, $withoutId]);
+
+    self::assertSame([[$first, 0, '7'], [$first, 0, '7'], [$second, 1, '8'], [$withoutId, 2, '2']], $calls);
+  }
+
   public function testTheEntityFieldNeverAllowsCreateOrEdit(): void
   {
     // A filter never shows the create or edit button: field_options cannot enable them
@@ -323,4 +412,30 @@ enum BackedEnumFixture: string
 {
   case A = 'a';
   case B = 'b';
+}
+
+final class EntityFixture implements \Stringable
+{
+  public string $title;
+
+  public string $key;
+
+  public string $date;
+
+  public function __construct(public int $id, public ?self $parent = null)
+  {
+    $this->title = "title {$id}";
+    $this->key = "key {$id}";
+    $this->date = "date {$id}";
+  }
+
+  public static function label(self $entity): string
+  {
+    return "label {$entity->id}";
+  }
+
+  public function __toString(): string
+  {
+    return "text {$this->id}";
+  }
 }

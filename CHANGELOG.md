@@ -34,6 +34,11 @@ the session, their form is built with the new form-bundle and they give criteria
 
 ### Changed
 
+- **BREAKING** `DateFilter` and `RangeFilter` show the dates of the active filters in the format of their field:
+  `d/m/Y` by default instead of `Y-m-d`, `Y-m-d` when `field_options.date_format` is `yyyy-MM-dd`. The option
+  `display_format` still takes precedence
+- `EntityFilter` shows the active entities with its option `choice_label` (property path or callable) instead of
+  always `__toString()`; requires `symfony/property-access`
 - **BREAKING** The protected helper methods are no longer static: `Filter::stringify()` and `chip()`. A subclass that overrides one of them declares it without `static`.
 - **BREAKING** Every PHP file is in strict mode (`declare(strict_types=1)`): a scalar of the wrong type given to a method of the bundle (an `int` for a `string`, a numeric string for an `int`…) throws a `TypeError` instead of being converted
 - The filter mapper is no longer a shared service: create one per page with the factory
@@ -52,6 +57,10 @@ the session, their form is built with the new form-bundle and they give criteria
 
 ### Fixed
 
+- A text search on a field that is not a text (number, date...) found nothing: the pattern was bound with the type of
+  the field. It is now compared with the text of the field
+- `IN` with booleans or dates found nothing: each value is now bound with the type of the field
+- A URL with a filter that no longer exists showed the error "This form should not contain extra fields"
 - The default title of a group used the key `filters.title`, the theme and the README `filter.title`
 - In 4.x the filters were never submitted nor kept: `setRequest()` replaced the `RequestStack` of the
   constructor but was never called

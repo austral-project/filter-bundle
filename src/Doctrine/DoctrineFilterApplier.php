@@ -33,7 +33,9 @@ use Doctrine\ORM\QueryBuilder;
  *    matching through several elements of the collection is found once, and the count stays right;
  *    IS NULL / IS NOT NULL on a collection are IS EMPTY / IS NOT EMPTY;
  *  - every value is a parameter with a unique name, typed from the mapping of the field;
- *  - IN takes an array, LIKE escapes with "!", a case insensitive criterion compares LOWER() of the field.
+ *  - a text searched in a field that is not a text (number, date...) is compared with the text of the field;
+ *  - IN takes an array, LIKE escapes with "!", a case insensitive criterion compares LOWER() of the field;
+ *  - IN with booleans, dates... is one comparison per value, so that each one is typed from the mapping.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -42,6 +44,32 @@ final class DoctrineFilterApplier
   public const string ESCAPE_CHARACTER = '!';
 
   public const string ALIAS_PREFIX = 'austral_filter';
+
+  /**
+   * Doctrine types compared as they are with a text.
+   *
+   * @var list<string>
+   */
+  private const array TEXT_TYPES = [
+    Types::STRING,
+    Types::TEXT,
+    Types::ASCII_STRING,
+  ];
+
+  /**
+   * Doctrine types of the numbers ("number" and "smallfloat" have no constant in the first versions of DBAL 4).
+   *
+   * @var list<string>
+   */
+  private const array NUMERIC_TYPES = [
+    Types::INTEGER,
+    Types::SMALLINT,
+    Types::BIGINT,
+    Types::DECIMAL,
+    'number',
+    Types::FLOAT,
+    'smallfloat',
+  ];
 
   /**
    * Number of names (parameters and subquery aliases) given, by query builder.
@@ -205,6 +233,15 @@ final class DoctrineFilterApplier
     }
 
     $value = $criterion->value;
+    if (null !== $type && Operator::IN === $operator && $this->hasTypedValue($value))
+    {
+      return $this->typedInExpression($queryBuilder, $expression, $value, $type);
+    }
+    if (null !== $type && $this->isComparedAsText($criterion, $type))
+    {
+      $expression = "CONCAT({$expression}, '')";
+      $type = Types::STRING;
+    }
     if ($criterion->caseInsensitive && \is_string($value))
     {
       $expression = "LOWER({$expression})";
@@ -226,6 +263,65 @@ final class DoctrineFilterApplier
       Operator::LIKE => "{$expression} LIKE :{$parameter} ESCAPE '".self::ESCAPE_CHARACTER."'",
       default => "{$expression} {$operator} :{$parameter}",
     };
+  }
+
+  /**
+   * A text searched in a field that is not a text: the value cannot be bound with the type of the field ("%6%" is
+   * not an integer).
+   *
+   * @param Criterion $criterion
+   * @param string    $type      Doctrine type of the field
+   *
+   * @return bool
+   */
+  private function isComparedAsText(Criterion $criterion, string $type): bool
+  {
+    if (!\is_string($criterion->value) || \in_array($type, self::TEXT_TYPES, true))
+    {
+      return false;
+    }
+    if (Operator::LIKE === $criterion->operator || $criterion->caseInsensitive)
+    {
+      return true;
+    }
+
+    return Operator::EQUAL === $criterion->operator && \in_array($type, self::NUMERIC_TYPES, true) && !is_numeric($criterion->value);
+  }
+
+  /**
+   * The array of an IN is bound without the type of the field: right for integers, strings and backed enums
+   * (Doctrine converts them) only.
+   *
+   * @param array<mixed> $values
+   *
+   * @return bool
+   */
+  private function hasTypedValue(array $values): bool
+  {
+    return array_any($values, static fn (mixed $value): bool => !\is_int($value) && !\is_string($value) && !$value instanceof \BackedEnum);
+  }
+
+  /**
+   * IN as one comparison per value, each value bound with the type of the field.
+   *
+   * @param QueryBuilder $queryBuilder
+   * @param string       $expression   DQL of the compared field
+   * @param array<mixed> $values
+   * @param string       $type         Doctrine type of the field
+   *
+   * @return string
+   */
+  private function typedInExpression(QueryBuilder $queryBuilder, string $expression, array $values, string $type): string
+  {
+    $comparisons = [];
+    foreach ($values as $value)
+    {
+      $parameter = $this->name($queryBuilder, 'p');
+      $queryBuilder->setParameter($parameter, $this->dateForType($value, $type), $type);
+      $comparisons[] = "{$expression} = :{$parameter}";
+    }
+
+    return '('.implode(' OR ', $comparisons).')';
   }
 
   /**

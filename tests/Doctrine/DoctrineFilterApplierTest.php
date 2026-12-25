@@ -18,11 +18,13 @@ use Austral\FilterBundle\Criteria\CriteriaGroup;
 use Austral\FilterBundle\Criteria\Criterion;
 use Austral\FilterBundle\Criteria\Operator;
 use Austral\FilterBundle\Doctrine\DoctrineFilterApplier;
+use Austral\FilterBundle\Tests\Fixtures\ArticleStatus;
 use Austral\FilterBundle\Tests\Fixtures\Entity\Article;
 use Austral\FilterBundle\Tests\Fixtures\Entity\Category;
 use Austral\FilterBundle\Tests\Fixtures\Entity\Comment;
 use Austral\FilterBundle\Tests\Fixtures\Entity\Tag;
 use Austral\FilterBundle\Tests\Fixtures\EntityManagerFactory;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -162,6 +164,114 @@ final class DoctrineFilterApplierTest extends TestCase
     $this->applier->apply($queryBuilder, [new Criterion('tags.name', Operator::IN, ['php', 'symfony'])]);
 
     self::assertSame(2, (int) $queryBuilder->getQuery()->getSingleScalarResult());
+  }
+
+  /**
+   * @return iterable<string, array{Criterion, list<string>}>
+   */
+  public static function textsInOtherFields(): iterable
+  {
+    yield 'like on an integer' => [new Criterion('price', Operator::LIKE, '%6%'), ['six', 'sixteen']];
+    yield 'like on an integer, case insensitive' => [new Criterion('price', Operator::LIKE, '%6%', true), ['six', 'sixteen']];
+    yield 'like on an integer, starts with' => [new Criterion('price', Operator::LIKE, '6%'), ['six']];
+    yield 'like on an integer finds zero by its text' => [new Criterion('price', Operator::LIKE, '0'), ['zero']];
+    yield 'like on an integer, not a number' => [new Criterion('price', Operator::LIKE, '%abc%'), []];
+    yield 'equal on an integer, case insensitive' => [new Criterion('price', Operator::EQUAL, '6', true), ['six']];
+    yield 'equal on an integer, case insensitive, not a number' => [new Criterion('price', Operator::EQUAL, 'ABC', true), []];
+    yield 'strict equal on an integer, not a number' => [new Criterion('price', Operator::EQUAL, 'abc'), []];
+    yield 'strict equal on an integer, starting with a number' => [new Criterion('price', Operator::EQUAL, '6abc'), []];
+    yield 'strict equal on an integer, numeric text' => [new Criterion('price', Operator::EQUAL, '6'), ['six']];
+    yield 'like on a datetime' => [new Criterion('createdAt', Operator::LIKE, '2026-11-25%'), ['Hello World']];
+    yield 'like on a nullable date: null is not a text' => [new Criterion('publishedOn', Operator::LIKE, '%'), ['Hello World', '100% pure']];
+    yield 'like on an integer through a collection' => [new Criterion('comments.article.price', Operator::LIKE, '%2%'), ['100% pure']];
+  }
+
+  /**
+   * @param list<string> $expected
+   */
+  #[DataProvider('textsInOtherFields')]
+  public function testATextInAFieldThatIsNotAText(Criterion $criterion, array $expected): void
+  {
+    foreach (['zero' => 0, 'six' => 6, 'sixteen' => 16] as $title => $price)
+    {
+      $this->entityManager->persist(Article::create(['title' => $title, 'price' => $price]));
+    }
+    $this->entityManager->flush();
+    $this->entityManager->clear();
+
+    self::assertSame($expected, $this->titles($this->applier->apply($this->queryBuilder(), [$criterion])));
+  }
+
+  public function testATextInAFieldThatIsNotATextIsBoundAsAString(): void
+  {
+    $queryBuilder = $this->applier->apply($this->queryBuilder(), [new Criterion('price', Operator::LIKE, '%6A%', true)]);
+
+    self::assertSame("LOWER(CONCAT(root.price, '')) LIKE :austral_filter_p0 ESCAPE '!'", (string) $queryBuilder->getDQLPart('where'));
+    self::assertSame('%6a%', $queryBuilder->getParameter('austral_filter_p0')?->getValue());
+    self::assertSame(Types::STRING, $queryBuilder->getParameter('austral_filter_p0')->getType());
+  }
+
+  /**
+   * @return iterable<string, array{Criterion, string}>
+   */
+  public static function unchangedDql(): iterable
+  {
+    yield 'like on a text' => [new Criterion('title', Operator::LIKE, '%a%'), "root.title LIKE :austral_filter_p0 ESCAPE '!'"];
+    yield 'like on a text, case insensitive' => [new Criterion('title', Operator::LIKE, '%a%', true), "LOWER(root.title) LIKE :austral_filter_p0 ESCAPE '!'"];
+    yield 'equal on a text' => [new Criterion('title', Operator::EQUAL, 'a'), 'root.title = :austral_filter_p0'];
+    yield 'equal on a text, case insensitive' => [new Criterion('title', Operator::EQUAL, 'a', true), 'LOWER(root.title) = :austral_filter_p0'];
+    yield 'equal on an integer' => [new Criterion('price', Operator::EQUAL, 6), 'root.price = :austral_filter_p0'];
+    yield 'equal on an integer, numeric text' => [new Criterion('price', Operator::EQUAL, '6'), 'root.price = :austral_filter_p0'];
+    yield 'equal on an association' => [new Criterion('category', Operator::EQUAL, 'a'), 'root.category = :austral_filter_p0'];
+    yield 'in with integers' => [new Criterion('price', Operator::IN, [10, 30]), 'root.price IN (:austral_filter_p0)'];
+    yield 'in with strings' => [new Criterion('status', Operator::IN, ['draft', 'published']), 'root.status IN (:austral_filter_p0)'];
+    yield 'in with backed enums' => [new Criterion('status', Operator::IN, [ArticleStatus::Draft]), 'root.status IN (:austral_filter_p0)'];
+    yield 'in with entities' => [new Criterion('category', Operator::IN, [new Category('News')]), 'root.category IN (:austral_filter_p0)'];
+  }
+
+  #[DataProvider('unchangedDql')]
+  public function testTheDqlWithoutConversion(Criterion $criterion, string $expected): void
+  {
+    $queryBuilder = $this->applier->apply($this->queryBuilder(), [$criterion]);
+
+    self::assertSame($expected, (string) $queryBuilder->getDQLPart('where'));
+    self::assertCount(1, $queryBuilder->getParameters());
+  }
+
+  /**
+   * @return iterable<string, array{Criterion, list<string>}>
+   */
+  public static function inValues(): iterable
+  {
+    yield 'false' => [new Criterion('enabled', Operator::IN, [false]), ['100% pure', 'snake_case']];
+    yield 'true' => [new Criterion('enabled', Operator::IN, [true]), ['Hello World']];
+    yield 'true and false' => [new Criterion('enabled', Operator::IN, [true, false]), ['Hello World', '100% pure', 'snake_case']];
+    yield 'true and false on a nullable field' => [new Criterion('featured', Operator::IN, [true, false]), ['Hello World', '100% pure']];
+    yield 'mutable date column with immutable dates' => [new Criterion('publishedOn', Operator::IN, [new \DateTimeImmutable('2026-11-25'), new \DateTimeImmutable('2026-11-26')]), ['Hello World', '100% pure']];
+    yield 'one date' => [new Criterion('publishedOn', Operator::IN, [new \DateTime('2026-11-26')]), ['100% pure']];
+    yield 'immutable datetime column with mutable dates' => [new Criterion('createdAt', Operator::IN, [new \DateTime('2026-11-25 14:30:00'), new \DateTime('2026-11-24 23:59:59')]), ['Hello World', 'snake_case']];
+    yield 'integers' => [new Criterion('price', Operator::IN, [10, 30]), ['Hello World', 'snake_case']];
+    yield 'strings' => [new Criterion('status', Operator::IN, ['draft', 'archived']), ['100% pure', 'snake_case']];
+    yield 'backed enums' => [new Criterion('status', Operator::IN, [ArticleStatus::Published]), ['Hello World']];
+    yield 'booleans through a collection' => [new Criterion('comments.article.enabled', Operator::IN, [false]), ['100% pure']];
+  }
+
+  /**
+   * @param list<string> $expected
+   */
+  #[DataProvider('inValues')]
+  public function testIn(Criterion $criterion, array $expected): void
+  {
+    self::assertSame($expected, $this->titles($this->applier->apply($this->queryBuilder(), [$criterion])));
+  }
+
+  public function testInWithTypedValuesIsOneComparisonPerValue(): void
+  {
+    $queryBuilder = $this->applier->apply($this->queryBuilder(), [new Criterion('enabled', Operator::IN, [true, false]), new Criterion('price', Operator::EQUAL, 10)]);
+
+    self::assertStringContainsString('(root.enabled = :austral_filter_p0 OR root.enabled = :austral_filter_p1)', $queryBuilder->getDQL());
+    self::assertSame(Types::BOOLEAN, $queryBuilder->getParameter('austral_filter_p1')?->getType());
+    self::assertSame(['Hello World'], $this->titles($queryBuilder), 'The other conditions stay applied.');
   }
 
   public function testTheParametersAreUnique(): void

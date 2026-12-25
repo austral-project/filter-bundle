@@ -17,6 +17,7 @@ use Austral\FilterBundle\Criteria\Criterion;
 use Austral\FilterBundle\Criteria\Operator;
 use Austral\FormBundle\Field\DateField;
 use Austral\FormBundle\Mapper\FormMapper;
+use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -37,7 +38,7 @@ class DateFilter extends Filter
   protected function configureOptions(OptionsResolver $resolver): void
   {
     parent::configureOptions($resolver);
-    $resolver->setDefault('display_format', 'Y-m-d')
+    $resolver->setDefault('display_format', self::displayFormat(...))
       ->setAllowedTypes('display_format', 'string');
   }
 
@@ -102,5 +103,18 @@ class DateFilter extends Filter
     }
 
     return \DateTimeImmutable::createFromInterface($value)->setTime(0, 0);
+  }
+
+  /**
+   * Default display_format: the PHP format of the date shown by the field (date_format of DateField, dd/MM/yyyy by
+   * default).
+   *
+   * @param Options<array<string, mixed>> $options
+   *
+   * @return string
+   */
+  public static function displayFormat(Options $options): string
+  {
+    return 'yyyy-MM-dd' === ($options['field_options']['date_format'] ?? null) ? 'Y-m-d' : 'd/m/Y';
   }
 }

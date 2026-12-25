@@ -25,7 +25,7 @@ use Symfony\Component\Form\FormInterface;
  *
  * Builds the form of a group: a root FilterFormType named after the URL parameter, with one child named
  * after the group, an AustralFormType holding the fields of the visible filters. The HTML names are
- * {parameter}[{group}][{field}].
+ * {parameter}[{group}][{field}]. An unknown field is ignored: a saved URL can hold a filter that no longer exists.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -53,7 +53,7 @@ final class FilterFormFactory
     }
 
     return $this->formFactory->createNamedBuilder($mapper->getOption('parameter'), FilterFormType::class)
-      ->add($group->getName(), AustralFormType::class, ['mapper' => $formMapper, 'label' => false])
+      ->add($group->getName(), AustralFormType::class, ['mapper' => $formMapper, 'label' => false, 'allow_extra_fields' => true])
       ->getForm();
   }
 }
